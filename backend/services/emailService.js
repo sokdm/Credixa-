@@ -1,7 +1,14 @@
-const sgMail = require('@sendgrid/mail');
+const nodemailer = require('nodemailer');
 
-sgMail.setApiKey(process.env.SENDGRID_API_KEY || '');
-
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT) || 587,
+  secure: Number(process.env.SMTP_PORT) === 465,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS
+  }
+});
 const generateTransferEmail = (data) => {
   const {
     senderName, senderAccount, recipientName, recipientAccount, recipientBank,
@@ -571,15 +578,15 @@ const sendTransferEmail = async (recipientEmail, transferData) => {
 
     const htmlContent = generateTransferEmail(transferData);
 
-    await sgMail.send({
-      to: recipientEmail,
-      from: 'credixasupport@gmail.com',
-      subject: transferData.isSimulated
-        ? `External transfer recorded — Credixa Banking`
-        : `You received $${transferData.amountUSD} from ${transferData.senderName} — Credixa Banking`,
-      html: htmlContent,
-    });
-
+    await transporter.sendMail({
+  to: recipientEmail,
+  from: process.env.SMTP_FROM,
+  subject: transferData.isreal
+    ? `External transfer recorded — Credixa Banking`
+    : `You received $${transferData.amountUSD} from ${transferData.senderName} — Credixa Banking`,
+  html: htmlContent,
+});
+    
     console.log('[EMAIL] Transfer email sent to:', recipientEmail);
     return { success: true };
   } catch (error) {
